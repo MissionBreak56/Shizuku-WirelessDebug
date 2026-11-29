@@ -86,7 +86,7 @@ class AdbClient(private val host: String, private val port: Int, private val key
 
             message = read()
         } else if (message.command == A_AUTH) {
-            if (message.command != A_AUTH && message.arg0 != ADB_AUTH_TOKEN) error("not A_AUTH ADB_AUTH_TOKEN")
+            if (message.arg0 != ADB_AUTH_TOKEN) error("not ADB_AUTH_TOKEN")
             write(A_AUTH, ADB_AUTH_SIGNATURE, 0, key.sign(message.data))
 
             message = read()
@@ -180,4 +180,5 @@ class AdbClient(private val host: String, private val port: Int, private val key
         // ADB's negotiated packet size is normally 4 KiB; allow larger peer
         // implementations while keeping untrusted length fields bounded.
         const val MAX_ADB_DATA_SIZE = 1024 * 1024
-    }}
+    }
+}
