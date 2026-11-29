@@ -45,6 +45,18 @@ class AdbClient(private val host: String, private val port: Int, private val key
 
     fun connect() {
         check(socket == null) { "ADB client is already connected" }
+        try {
+            connectInternal()
+        } catch (e: Exception) {
+            runCatching { tlsSocket.close() }
+            runCatching { socket?.close() }
+            socket = null
+            useTls = false
+            throw e
+        }
+    }
+
+    private fun connectInternal() {
         val connectedSocket = Socket()
         socket = connectedSocket
         val address = InetSocketAddress(host, port)
