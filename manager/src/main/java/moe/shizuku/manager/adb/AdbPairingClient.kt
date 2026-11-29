@@ -46,7 +46,7 @@ private class PeerInfo(
             put(data)
         }
 
-        Log.d(TAG, "write PeerInfo ${toStringShort()}")
+        Log.d(TAG, "write PeerInfo type=$type, size=${data.size}")
     }
 
     override fun toString(): String {
@@ -172,6 +172,7 @@ class AdbPairingClient(private val host: String, private val port: Int, private 
     }
 
     private lateinit var socket: Socket
+    private lateinit var tlsSocket: SSLSocket
     private lateinit var inputStream: DataInputStream
     private lateinit var outputStream: DataOutputStream
 
@@ -206,6 +207,7 @@ class AdbPairingClient(private val host: String, private val port: Int, private 
 
         val sslContext = key.sslContext
         val sslSocket = sslContext.socketFactory.createSocket(socket, host, port, true) as SSLSocket
+        tlsSocket = sslSocket
         sslSocket.startHandshake()
         Log.d(TAG, "Handshake succeeded.")
 
@@ -281,25 +283,15 @@ class AdbPairingClient(private val host: String, private val port: Int, private 
             return false
         }
         val theirPeerInfo = PeerInfo.readFrom(ByteBuffer.wrap(decrypted))
-        Log.d(TAG, theirPeerInfo.toString())
+        Log.d(TAG, "Received peer info type=${theirPeerInfo.type}, size=${theirPeerInfo.data.size}")
         return true
     }
 
     override fun close() {
-        try {
-            inputStream.close()
-        } catch (e: Throwable) {
-        }
-        try {
-            outputStream.close()
-        } catch (e: Throwable) {
-        }
-        try {
-            socket.close()
-        } catch (e: Exception) {
-        }
-
-        if (state != State.Ready) {
+        runCatching { if (::inputStream.isInitialized) inputStream.close() }
+        runCatching { if (::outputStream.isInitialized) outputStream.close() }
+        runCatching { if (::tlsSocket.isInitialized) tlsSocket.close() else socket.close() }
+        if (::pairingContext.isInitialized) {
             pairingContext.destroy()
         }
     }
