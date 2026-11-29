@@ -171,7 +171,7 @@ class AdbPairingClient(private val host: String, private val port: Int, private 
         Stopped
     }
 
-    private lateinit var socket: Socket
+    private var socket: Socket? = null
     private lateinit var tlsSocket: SSLSocket
     private lateinit var inputStream: DataInputStream
     private lateinit var outputStream: DataOutputStream
@@ -202,11 +202,12 @@ class AdbPairingClient(private val host: String, private val port: Int, private 
     }
 
     private fun setupTlsConnection() {
-        socket = Socket(host, port)
-        socket.tcpNoDelay = true
+        val connectedSocket = Socket(host, port)
+        socket = connectedSocket
+        connectedSocket.tcpNoDelay = true
 
         val sslContext = key.sslContext
-        val sslSocket = sslContext.socketFactory.createSocket(socket, host, port, true) as SSLSocket
+        val sslSocket = sslContext.socketFactory.createSocket(connectedSocket, host, port, true) as SSLSocket
         tlsSocket = sslSocket
         sslSocket.startHandshake()
         Log.d(TAG, "Handshake succeeded.")
@@ -290,7 +291,7 @@ class AdbPairingClient(private val host: String, private val port: Int, private 
     override fun close() {
         runCatching { if (::inputStream.isInitialized) inputStream.close() }
         runCatching { if (::outputStream.isInitialized) outputStream.close() }
-        runCatching { if (::tlsSocket.isInitialized) tlsSocket.close() else socket.close() }
+        runCatching { if (::tlsSocket.isInitialized) tlsSocket.close() else socket?.close() }
         if (::pairingContext.isInitialized) {
             pairingContext.destroy()
         }
